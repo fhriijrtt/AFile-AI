@@ -2,6 +2,7 @@
   <h1>📁 AFile AI</h1>
   <p><b>File manager Android bergaya ZArchiver, dilengkapi asisten AI Gemini untuk mengaudit dan merapikan penyimpanan HP.</b></p>
 
+  [![Latest Release](https://img.shields.io/github/v/release/fhriijrtt/AFile-AI?label=Latest%20Release&color=6366F1&style=for-the-badge&logo=github)](https://github.com/fhriijrtt/AFile-AI/releases/latest)
   [![Build APK](https://img.shields.io/github/actions/workflow/status/fhriijrtt/AFile-AI/build_apk.yml?branch=main&label=Build%20APK&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/fhriijrtt/AFile-AI/actions/workflows/build_apk.yml)
   [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84.svg?style=for-the-badge&logo=android&logoColor=white)](#-cara-install-di-android)
   [![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B.svg?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
@@ -9,7 +10,7 @@
 
   <br>
 
-  **[📥 Unduh APK (Actions)](https://github.com/fhriijrtt/AFile-AI/actions/workflows/build_apk.yml)** &bull; **[🔑 Dapatkan API Key Gemini](https://aistudio.google.com/apikey)** &bull; **[👤 Portofolio fhrii](https://fhaori.vercel.app/)**
+  **[📥 Unduh APK Terbaru](https://github.com/fhriijrtt/AFile-AI/releases/latest/download/AFile-AI-arm64.apk)** &bull; **[🌐 Semua Rilis](https://github.com/fhriijrtt/AFile-AI/releases)** &bull; **[🔑 Dapatkan API Key Gemini](https://aistudio.google.com/apikey)** &bull; **[👤 Portofolio fhrii](https://fhaori.vercel.app/)**
 </div>
 
 ---
@@ -33,20 +34,19 @@
 
 ## 📲 Unduh
 
-Repo ini membangun APK otomatis lewat GitHub Actions:
+Tautan di bawah **selalu mengarah ke rilis terbaru** tanpa perlu login GitHub:
 
-1. Buka tab **[Actions](https://github.com/fhriijrtt/AFile-AI/actions/workflows/build_apk.yml)**, lalu pilih run **Build APK** yang paling baru dan berhasil.
-2. Gulir ke bagian **Artifacts**, lalu unduh **AFile-AI-apk** (login GitHub diperlukan untuk mengunduh artifact).
-3. Ekstrak ZIP-nya dan pilih APK yang sesuai:
-
-| Berkas APK | Arsitektur | Rekomendasi |
+| Berkas Unduhan | Arsitektur | Rekomendasi |
 |---|---|---|
-| **`app-arm64-v8a-release.apk`** | ARM 64-bit | ⭐ **Direkomendasikan** untuk hampir semua HP Android modern. |
-| `app-armeabi-v7a-release.apk` | ARM 32-bit | Untuk HP Android lama. |
-| `app-x86_64-release.apk` | x86 64-bit | Untuk emulator PC atau Chromebook. |
+| **[AFile-AI-arm64.apk](https://github.com/fhriijrtt/AFile-AI/releases/latest/download/AFile-AI-arm64.apk)** | ARM 64-bit (`arm64-v8a`) | ⭐ **Direkomendasikan** untuk hampir semua HP Android modern. |
+| **[AFile-AI-arm32.apk](https://github.com/fhriijrtt/AFile-AI/releases/latest/download/AFile-AI-arm32.apk)** | ARM 32-bit (`armeabi-v7a`) | Untuk HP Android lama. |
+| **[AFile-AI-universal.apk](https://github.com/fhriijrtt/AFile-AI/releases/latest/download/AFile-AI-universal.apk)** | Semua arsitektur | Kalau ragu memilih versi. Ukurannya lebih besar. |
+| **[SHA256SUMS.txt](https://github.com/fhriijrtt/AFile-AI/releases/latest/download/SHA256SUMS.txt)** | Verifikasi SHA-256 | Untuk memastikan keaslian file APK. |
 
 > [!TIP]
-> Tidak yakin HP kamu 64-bit atau 32-bit? Coba **arm64-v8a** dulu. Kalau gagal terpasang ("aplikasi tidak kompatibel"), pakai **armeabi-v7a**.
+> Tidak yakin HP kamu 64-bit atau 32-bit? Coba **arm64** dulu. Kalau gagal terpasang ("aplikasi tidak kompatibel"), pakai **universal** atau **arm32**.
+
+Rilis dibuat otomatis oleh GitHub Actions setiap ada perubahan di `main`. Riwayat versi ada di tab **[Releases](https://github.com/fhriijrtt/AFile-AI/releases)**.
 
 ---
 
@@ -86,9 +86,9 @@ Tidak butuh Flutter di komputermu. Cukup:
 
 1. **Fork** atau salin repo ini ke akun GitHub kamu.
 2. Push ke branch `main`. Workflow **Build APK** berjalan otomatis (atau jalankan manual lewat **Run workflow**).
-3. Unduh artifact **AFile-AI-apk** setelah selesai. Tidak ada secret yang perlu diatur.
+3. Setelah selesai, APK muncul di tab **Releases** repo kamu (dan di artifact **AFile-AI-apk**). Tidak ada secret yang perlu diatur.
 
-Workflow men-generate scaffold Android (gradle, ikon) secara otomatis dengan `minSdk 24` dan `targetSdk 34`. Dari repo hanya `AndroidManifest.xml` yang dipakai.
+Workflow membuat Release otomatis, dan men-generate scaffold Android (gradle, ikon) secara otomatis dengan `minSdk 24` dan `targetSdk 34`. Dari repo hanya `AndroidManifest.xml` yang dipakai.
 
 Mau jalankan lokal?
 
