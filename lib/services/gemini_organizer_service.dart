@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../core/models.dart';
+import 'settings_service.dart';
 
 class GeminiException implements Exception {
   final String message;
@@ -13,10 +14,13 @@ class GeminiException implements Exception {
   String toString() => message;
 }
 
-/// Integrasi Gemini 2.5 Flash-Lite via REST dengan Structured JSON Output.
+/// Integrasi Gemini Flash-Lite via REST dengan Structured JSON Output.
 /// API key diberikan per-user saat runtime (bukan hardcode / env build).
 class GeminiOrganizerService {
-  static const model = 'gemini-2.5-flash-lite';
+  /// Model bawaan. Bisa diganti user di Pengaturan AI. Kalau model 404
+  /// (dihentikan Google), otomatis dicari model flash-lite terbaru yang tersedia.
+  static const defaultModel = 'gemini-3.5-flash-lite';
+  static String? _autoModel;
   static const _base = 'https://generativelanguage.googleapis.com/v1beta/models';
 
   static const _systemPrompt = '''
@@ -57,14 +61,14 @@ Tugas: susun rencana merapikan penyimpanan. Aturan wajib:
         'required': ['summary', 'actions'],
       };
 
-  Future<Map<String, dynamic>> _call(
-    String apiKey,
-    Map<String, dynamic> body,
-  ) async {
+  Future<String> activeModel() async =>
+      (await SettingsService.getModel()) ?? _autoModel ?? defaultModel;
+
+  Future<http.Response> _post(
+      String apiKey, String model, Map<String, dynamic> body) async {
     final uri = Uri.parse('$_base/$model:generateContent');
-    http.Response res;
     try {
-      res = await http
+      return await http
           .post(
             uri,
             headers: {
@@ -77,25 +81,88 @@ Tugas: susun rencana merapikan penyimpanan. Aturan wajib:
     } on TimeoutException {
       throw const GeminiException('Permintaan ke Gemini timeout. Coba lagi.');
     } catch (e) {
-      throw GeminiException('Tidak bisa terhubung ke Gemini: $e');
+      throw GeminiException('Tidak bisa terhubung ke Gemini. Cek koneksi internet.\n$e');
+    }
+  }
+
+  String _errorMessage(http.Response res) {
+    try {
+      return (jsonDecode(res.body)['error']['message'] ?? '').toString();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Cari model flash-lite terbaru yang mendukung generateContent.
+  Future<String?> _detectModel(String apiKey, {String? exclude}) async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_base?pageSize=200'),
+        headers: {'x-goog-api-key': apiKey},
+      ).timeout(const Duration(seconds: 30));
+      if (res.statusCode != 200) return null;
+      final list = (jsonDecode(res.body)['models'] as List<dynamic>?) ?? [];
+      String? best;
+      double bestVer = -1;
+      for (final m in list) {
+        if (m is! Map) continue;
+        final name = (m['name'] ?? '').toString().replaceFirst('models/', '');
+        final methods = (m['supportedGenerationMethods'] as List<dynamic>?) ?? [];
+        if (!name.startsWith('gemini-') || !name.contains('flash-lite')) continue;
+        if (!methods.contains('generateContent') || name == exclude) continue;
+        final v = double.tryParse(
+                RegExp(r'gemini-(\d+(?:\.\d+)?)').firstMatch(name)?.group(1) ?? '') ??
+            0;
+        // Utamakan versi tertinggi, dan rilis stabil di atas preview/exp.
+        final score = v - (name.contains('preview') || name.contains('exp') ? 0.01 : 0);
+        if (score > bestVer) {
+          bestVer = score;
+          best = name;
+        }
+      }
+      return best;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> _call(
+    String apiKey,
+    Map<String, dynamic> body,
+  ) async {
+    var model = await activeModel();
+    var res = await _post(apiKey, model, body);
+
+    // Model dihentikan / tidak tersedia -> coba deteksi model pengganti sekali.
+    if (res.statusCode == 404) {
+      final alt = await _detectModel(apiKey, exclude: model);
+      if (alt != null) {
+        _autoModel = alt;
+        model = alt;
+        res = await _post(apiKey, model, body);
+      }
     }
 
-    if (res.statusCode == 400 || res.statusCode == 403) {
-      String detail = '';
-      try {
-        detail = (jsonDecode(res.body)['error']['message'] ?? '').toString();
-      } catch (_) {}
-      throw GeminiException(
-          'API key ditolak/tidak valid (${res.statusCode}). $detail'.trim());
+    final detail = _errorMessage(res);
+    switch (res.statusCode) {
+      case 200:
+        return jsonDecode(res.body) as Map<String, dynamic>;
+      case 400:
+      case 401:
+      case 403:
+        throw GeminiException(
+            'API key ditolak / tidak valid (${res.statusCode}).${detail.isEmpty ? '' : '\n$detail'}');
+      case 404:
+        throw GeminiException(
+            'Model "$model" tidak tersedia untuk akunmu. Ganti nama model di Pengaturan AI '
+            '(contoh: ${GeminiOrganizerService.defaultModel}).');
+      case 429:
+        throw const GeminiException(
+            'Kuota API Gemini habis / terlalu banyak permintaan (429). Tunggu sebentar lalu coba lagi.');
+      default:
+        throw GeminiException(
+            'Gemini error ${res.statusCode}.${detail.isEmpty ? '' : '\n$detail'}');
     }
-    if (res.statusCode == 429) {
-      throw const GeminiException(
-          'Kuota API Gemini habis / terlalu banyak permintaan (429). Tunggu sebentar.');
-    }
-    if (res.statusCode != 200) {
-      throw GeminiException('Gemini error ${res.statusCode}: ${res.body}');
-    }
-    return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
   /// Tes cepat apakah API key bisa dipakai.
