@@ -5,14 +5,14 @@ import 'ui/home_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const AFileApp());
+  runApp(const YaraApp());
 }
 
-class AFileApp extends StatelessWidget {
-  const AFileApp({super.key});
+class YaraApp extends StatelessWidget {
+  const YaraApp({super.key});
 
   static ThemeData _theme(Brightness b) {
-    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF4F5BD5), brightness: b);
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF5B5BE0), brightness: b);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -52,7 +52,7 @@ class AFileApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AFile AI',
+      title: 'Yara AI',
       debugShowCheckedModeBanner: false,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
@@ -116,9 +116,12 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.folder_open, size: 72),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset('assets/icon.png', width: 96, height: 96),
+              ),
               const SizedBox(height: 16),
-              Text('AFile AI', style: Theme.of(context).textTheme.headlineMedium),
+              Text('Yara AI', style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 12),
               const Text(
                 'Aplikasi butuh izin "Akses semua file" untuk membaca penyimpanan internal dan SD Card.',

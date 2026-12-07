@@ -17,6 +17,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: IndexedStack(
         index: _index,
         children: const [ExplorerPage(), AiPage(), HistoryPage()],
@@ -28,15 +29,15 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
               icon: Icon(Icons.folder_outlined),
               selectedIcon: Icon(Icons.folder_rounded),
-              label: 'File'),,
+              label: 'File'),
           NavigationDestination(
               icon: Icon(Icons.auto_awesome_outlined),
               selectedIcon: Icon(Icons.auto_awesome_rounded),
-              label: 'AI'),,
+              label: 'Yara AI'),
           NavigationDestination(
               icon: Icon(Icons.history_rounded),
               selectedIcon: Icon(Icons.history_rounded),
-              label: 'Riwayat'),,
+              label: 'Riwayat'),
         ],
       ),
     );

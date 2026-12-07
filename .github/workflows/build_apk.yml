@@ -27,7 +27,7 @@ jobs:
           channel: stable
           cache: true
 
-      # Repo hanya berisi lib/, pubspec.yaml, dan AndroidManifest.
+      # Repo hanya berisi lib/, assets/, launcher_res/ (ikon), pubspec.yaml, dan AndroidManifest.
       # Scaffold Android (gradle, ikon, dll) di-generate di sini.
       - name: Generate scaffold Android
         run: |
@@ -37,6 +37,8 @@ jobs:
           rm -rf lib test
           cp -r /tmp/lib_bak lib
           cp /tmp/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          # Ikon launcher dari repo menimpa ikon default Flutter
+          cp -r launcher_res/mipmap-* android/app/src/main/res/
 
       - name: Set minSdk 24 dan targetSdk 34
         run: |
@@ -86,6 +88,6 @@ jobs:
           [ -n "$tag" ] || tag="v1.0.${{ github.run_number }}"
           echo "Tag rilis: $tag"
           gh release create "$tag" dist/* \
-            --title "AFile AI $tag" \
+            --title "Yara AI $tag" \
             --notes "Build otomatis dari commit ${GITHUB_SHA::7}. Untuk HP modern pilih **AFile-AI-arm64.apk**. Verifikasi dengan SHA256SUMS.txt." \
             --latest

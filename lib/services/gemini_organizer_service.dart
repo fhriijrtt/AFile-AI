@@ -34,7 +34,8 @@ Tugas: susun rencana merapikan penyimpanan. Aturan wajib:
 6. Duplikat: input berisi "duplicateGroups" (MD5 identik). Untuk tiap grup pertahankan SATU salinan (utamakan yang ada di folder media rapi / Internal) dan DELETE salinan lainnya. Jangan pernah menghapus semua salinan dalam satu grup.
 7. DELETE hanya untuk duplikat MD5 identik atau sampah yang jelas (.tmp, .log, .cache, file 0 byte). Jangan DELETE dokumen, foto atau kode unik. Jika ragu, jangan buat aksi.
 8. Setiap aksi wajib punya "reason" singkat dalam Bahasa Indonesia.
-9. Maksimal 150 aksi. "summary" = ringkasan 1-3 kalimat Bahasa Indonesia.
+9. Jika ada "instruksi" dari pengguna, prioritaskan dan batasi aksi sesuai instruksi itu. Aturan keselamatan di atas tetap berlaku dan tidak boleh dilanggar.
+10. Maksimal 150 aksi. "summary" = ringkasan 1-3 kalimat Bahasa Indonesia.
 ''';
 
   Map<String, dynamic> get _schema => {
@@ -183,6 +184,7 @@ Tugas: susun rencana merapikan penyimpanan. Aturan wajib:
   Future<OrganizerPlan> buildPlan({
     required String apiKey,
     required AuditScan scan,
+    String? instruction,
   }) async {
     if (scan.entries.isEmpty) {
       return const OrganizerPlan('Tidak ada file yang ditemukan di folder terpilih.', []);
@@ -228,7 +230,12 @@ Tugas: susun rencana merapikan penyimpanan. Aturan wajib:
         {
           'role': 'user',
           'parts': [
-            {'text': 'Berikut metadata penyimpanan (JSON):\n${jsonEncode(input)}'}
+            {
+              'text': (instruction == null || instruction.trim().isEmpty
+                      ? ''
+                      : 'Instruksi pengguna: ${instruction.trim()}\n\n') +
+                  'Berikut metadata penyimpanan (JSON):\n${jsonEncode(input)}'
+            }
           ],
         }
       ],

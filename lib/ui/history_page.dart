@@ -57,7 +57,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final ok = await confirmDialog(
       context,
       title: 'Kosongkan sampah?',
-      message: 'Semua file yang dihapus lewat AFile AI akan dihapus permanen dan tidak bisa di-Undo lagi.',
+      message: 'Semua file yang dihapus lewat Yara AI akan dihapus permanen dan tidak bisa di-Undo lagi.',
       okLabel: 'Kosongkan',
     );
     if (!ok) return;
@@ -77,19 +77,20 @@ class _HistoryPageState extends State<HistoryPage> {
     await _load();
   }
 
-  (IconData, String) _describe(HistoryEntry e) {
+  (IconData, String, Color) _describe(HistoryEntry e) {
     switch (e.kind) {
       case HistoryKind.move:
-        return (Icons.drive_file_move, 'Pindah: ${p.basename(e.from)}');
+        return (Icons.drive_file_move_rounded, 'Pindah: ${p.basename(e.from)}', const Color(0xFF3E63DD));
       case HistoryKind.trash:
-        return (Icons.delete, 'Hapus: ${p.basename(e.from)}');
+        return (Icons.delete_outline_rounded, 'Hapus: ${p.basename(e.from)}', const Color(0xFFE5484D));
       case HistoryKind.mkdir:
-        return (Icons.create_new_folder, 'Buat folder: ${p.basename(e.to)}');
+        return (Icons.create_new_folder_rounded, 'Buat folder: ${p.basename(e.to)}', const Color(0xFF1FA463));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Riwayat'),
@@ -106,25 +107,89 @@ class _HistoryPageState extends State<HistoryPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-              ? const Center(child: Text('Belum ada riwayat'))
-              : ListView.separated(
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.history_rounded, size: 64, color: cs.outline),
+                      const SizedBox(height: 12),
+                      Text('Belum ada riwayat', style: TextStyle(color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: _items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) {
                     final e = _items[i];
-                    final (icon, title) = _describe(e);
-                    return ListTile(
-                      leading: Icon(icon),
-                      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(
-                        '${formatDate(e.time)}\n${e.kind == HistoryKind.mkdir ? e.to : '${e.from}\n→ ${e.to}'}',
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
+                    final (icon, title, color) = _describe(e);
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withAlpha(110),
+                        borderRadius: BorderRadius.circular(18),
                       ),
-                      isThreeLine: true,
-                      trailing: e.undone
-                          ? const Text('Di-undo')
-                          : TextButton(onPressed: () => _undo(e), child: const Text('Undo')),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: color.withAlpha(36),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(icon, color: color, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 2),
+                                Text(formatDate(e.time),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(color: cs.onSurfaceVariant)),
+                                const SizedBox(height: 4),
+                                Text(
+                                  e.kind == HistoryKind.mkdir ? e.to : '${e.from}\n→ ${e.to}',
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          e.undone
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 8, right: 6),
+                                  child: Text('Di-undo',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(color: cs.onSurfaceVariant)),
+                                )
+                              : FilledButton.tonal(
+                                  onPressed: () => _undo(e),
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  ),
+                                  child: const Text('Undo'),
+                                ),
+                        ],
+                      ),
                     );
                   },
                 ),

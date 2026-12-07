@@ -7,6 +7,7 @@ import '../services/file_ops_service.dart';
 import '../services/history_service.dart';
 import '../services/storage_scanner_service.dart';
 import 'dialogs.dart';
+import 'file_visuals.dart';
 
 class ExplorerPage extends StatefulWidget {
   const ExplorerPage({super.key});
@@ -30,6 +31,9 @@ class _ExplorerPageState extends State<ExplorerPage> {
   bool _loading = true;
   bool _busy = false;
   String? _error;
+  bool _searching = false;
+  String _query = '';
+  final _searchCtl = TextEditingController();
 
   bool get _isRoot => _root != null && p.equals(_path, _root!.path);
   bool get _selecting => _selected.isNotEmpty;
@@ -44,6 +48,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
   @override
   void dispose() {
     fsChanged.removeListener(_reload);
+    _searchCtl.dispose();
     super.dispose();
   }
 
@@ -63,13 +68,18 @@ class _ExplorerPageState extends State<ExplorerPage> {
   }
 
   Future<void> _reload() async {
-    if (_path.isNotEmpty) await _open(_path, keepSelection: false);
+    if (_path.isNotEmpty) await _open(_path, keepSelection: false, resetSearch: false);
   }
 
-  Future<void> _open(String path, {bool keepSelection = false}) async {
+  Future<void> _open(String path, {bool keepSelection = false, bool resetSearch = true}) async {
     setState(() {
       _loading = true;
       _error = null;
+      if (resetSearch) {
+        _searching = false;
+        _query = '';
+        _searchCtl.clear();
+      }
     });
     try {
       final items = await _scanner.listDirectory(path);
@@ -173,7 +183,7 @@ class _ExplorerPageState extends State<ExplorerPage> {
     final ok = await confirmDialog(
       context,
       title: 'Hapus ${paths.length} item?',
-      message: 'Item dipindah ke Sampah AFile AI dan bisa dikembalikan lewat Riwayat.',
+      message: 'Item dipindah ke Sampah Yara AI dan bisa dikembalikan lewat Riwayat.',
       okLabel: 'Hapus',
     );
     if (!ok) return;
@@ -271,23 +281,42 @@ class _ExplorerPageState extends State<ExplorerPage> {
     );
   }
 
-  IconData _icon(FileItem it) {
-    if (it.isDir) return Icons.folder;
-    final e = it.ext;
-    if (imageExts.contains(e)) return Icons.image;
-    if (videoExts.contains(e)) return Icons.movie;
-    if (archiveExts.contains(e)) return Icons.archive;
-    return Icons.insert_drive_file;
+  List<FileItem> get _filtered {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _items;
+    return _items.where((e) => e.name.toLowerCase().contains(q)).toList();
+  }
+
+  List<MapEntry<String, String>> _crumbs() {
+    final root = _root;
+    if (root == null) return const [];
+    final out = <MapEntry<String, String>>[MapEntry(root.label, root.path)];
+    final rel = p.relative(_path, from: root.path);
+    if (rel != '.' && !rel.startsWith('..')) {
+      var acc = root.path;
+      for (final part in p.split(rel)) {
+        acc = p.join(acc, part);
+        out.add(MapEntry(part, acc));
+      }
+    }
+    return out;
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return PopScope(
-      canPop: _isRoot && !_selecting,
+      canPop: _isRoot && !_selecting && !_searching,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_selecting) {
           setState(_selected.clear);
+        } else if (_searching) {
+          setState(() {
+            _searching = false;
+            _query = '';
+            _searchCtl.clear();
+          });
         } else {
           _up();
         }
@@ -297,107 +326,260 @@ class _ExplorerPageState extends State<ExplorerPage> {
         body: Column(
           children: [
             if (_busy) const LinearProgressIndicator(),
-            if (_roots.length > 1)
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  children: [
-                    for (final r in _roots)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                        child: ChoiceChip(
-                          label: Text(r.label),
-                          selected: _root?.path == r.path,
-                          onSelected: (_) {
-                            _root = r;
-                            _open(r.path);
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(_path, style: Theme.of(context).textTheme.bodySmall),
-              ),
-            ),
+            if (_roots.isNotEmpty) _storageRow(),
+            _breadcrumb(cs),
             Expanded(child: _body()),
           ],
         ),
-        floatingActionButton: _clipboard.isEmpty
+        bottomNavigationBar: _selecting ? _selectionActions(cs) : null,
+        floatingActionButton: _selecting
             ? null
-            : FloatingActionButton.extended(
-                onPressed: _busy ? null : _paste,
-                icon: const Icon(Icons.content_paste),
-                label: Text('Tempel (${_clipboard.length})'),
-              ),
+            : _clipboard.isEmpty
+                ? FloatingActionButton(
+                    tooltip: 'Folder baru',
+                    onPressed: _busy ? null : _newFolder,
+                    child: const Icon(Icons.create_new_folder_rounded),
+                  )
+                : FloatingActionButton.extended(
+                    onPressed: _busy ? null : _paste,
+                    icon: const Icon(Icons.content_paste_rounded),
+                    label: Text('Tempel (${_clipboard.length})'),
+                  ),
       ),
     );
   }
 
-  PreferredSizeWidget _normalBar() => AppBar(
-        title: const Text('AFile AI'),
-        leading: _isRoot || _root == null
-            ? null
-            : IconButton(icon: const Icon(Icons.arrow_upward), onPressed: _up),
+  Widget _storageRow() {
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        children: [
+          for (final r in _roots)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                avatar: Icon(r.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded, size: 18),
+                label: Text(r.label),
+                selected: _root?.path == r.path,
+                onSelected: (_) {
+                  _root = r;
+                  _open(r.path);
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _breadcrumb(ColorScheme cs) {
+    final crumbs = _crumbs();
+    if (crumbs.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 40,
+      child: LayoutBuilder(
+        builder: (context, c) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: c.maxWidth - 16),
+            child: Row(
+              children: [
+                for (int i = 0; i < crumbs.length; i++) ...[
+                  if (i > 0) Icon(Icons.chevron_right_rounded, size: 18, color: cs.onSurfaceVariant),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: i == crumbs.length - 1 ? null : () => _open(crumbs[i].value),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      child: Text(
+                        crumbs[i].key,
+                        style: TextStyle(
+                          fontWeight: i == crumbs.length - 1 ? FontWeight.w700 : FontWeight.w500,
+                          color: i == crumbs.length - 1 ? cs.primary : cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _normalBar() {
+    if (_searching) {
+      return AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => setState(() {
+            _searching = false;
+            _query = '';
+            _searchCtl.clear();
+          }),
+        ),
+        title: TextField(
+          controller: _searchCtl,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Cari di folder ini', border: InputBorder.none),
+          onChanged: (v) => setState(() => _query = v),
+        ),
         actions: [
-          IconButton(icon: const Icon(Icons.create_new_folder), onPressed: _newFolder),
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _reload),
+          if (_query.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () => setState(() {
+                _query = '';
+                _searchCtl.clear();
+              }),
+            ),
         ],
       );
+    }
+    return AppBar(
+      title: Text(_isRoot || _root == null ? 'File' : p.basename(_path)),
+      leading: _isRoot || _root == null
+          ? null
+          : IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _up),
+      actions: [
+        IconButton(
+          tooltip: 'Cari',
+          icon: const Icon(Icons.search_rounded),
+          onPressed: () => setState(() => _searching = true),
+        ),
+        IconButton(
+          tooltip: 'Muat ulang',
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: _reload,
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
 
   PreferredSizeWidget _selectionBar() => AppBar(
-        leading: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(_selected.clear)),
+        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(_selected.clear)),
         title: Text('${_selected.length} dipilih'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.select_all),
+            tooltip: 'Pilih semua',
+            icon: const Icon(Icons.select_all_rounded),
             onPressed: () => setState(() => _selected.addAll(_items.map((e) => e.path))),
           ),
-          IconButton(icon: const Icon(Icons.copy), onPressed: () => _copy(cut: false)),
-          IconButton(icon: const Icon(Icons.content_cut), onPressed: () => _copy(cut: true)),
-          IconButton(icon: const Icon(Icons.delete), onPressed: _delete),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'rename') _rename();
-              if (v == 'zip') _zip();
-              if (v == 'info') {
+          if (_selected.length == 1)
+            IconButton(
+              tooltip: 'Info',
+              icon: const Icon(Icons.info_outline_rounded),
+              onPressed: () {
                 final it = _items.firstWhere((e) => e.path == _selected.first);
                 _info(it);
-              }
-            },
-            itemBuilder: (_) => [
-              if (_selected.length == 1) const PopupMenuItem(value: 'rename', child: Text('Ubah nama')),
-              if (_selected.length == 1) const PopupMenuItem(value: 'info', child: Text('Info & ukuran')),
-              const PopupMenuItem(value: 'zip', child: Text('Kompres ke ZIP')),
-            ],
-          ),
+              },
+            ),
         ],
       );
 
+  Widget _selectionActions(ColorScheme cs) {
+    Widget act(IconData icon, String label, VoidCallback? onTap, {Color? color}) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: onTap == null ? cs.outline : (color ?? cs.onSurface)),
+                const SizedBox(height: 2),
+                Text(label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: onTap == null ? cs.outline : (color ?? cs.onSurface),
+                    )),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: cs.surfaceContainerHighest,
+      elevation: 3,
+      child: Row(
+        children: [
+          act(Icons.copy_rounded, 'Salin', () => _copy(cut: false)),
+          act(Icons.content_cut_rounded, 'Potong', () => _copy(cut: true)),
+          act(Icons.drive_file_rename_outline_rounded, 'Nama', _selected.length == 1 ? _rename : null),
+          act(Icons.folder_zip_rounded, 'ZIP', _zip),
+          act(Icons.delete_outline_rounded, 'Hapus', _delete, color: cs.error),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty(IconData icon, String text) {
+    final cs = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64, color: cs.outline),
+          const SizedBox(height: 12),
+          Text(text, style: TextStyle(color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
   Widget _body() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_error != null) return Center(child: Text(_error!));
-    if (_items.isEmpty) return const Center(child: Text('Folder kosong'));
+    if (_error != null) return _empty(Icons.error_outline_rounded, _error!);
+    final items = _filtered;
+    if (items.isEmpty) {
+      return _query.isNotEmpty
+          ? _empty(Icons.search_off_rounded, 'Tidak ada hasil untuk "$_query"')
+          : _empty(Icons.folder_open_rounded, 'Folder kosong');
+    }
+    final cs = Theme.of(context).colorScheme;
     return ListView.builder(
-      itemCount: _items.length,
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 88),
+      itemCount: items.length,
       itemBuilder: (_, i) {
-        final it = _items[i];
+        final it = items[i];
         final sel = _selected.contains(it.path);
-        return ListTile(
-          selected: sel,
-          leading: sel ? const Icon(Icons.check_circle) : Icon(_icon(it)),
-          title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            it.isDir ? formatDate(it.modified) : '${formatBytes(it.size)} • ${formatDate(it.modified)}',
+        final v = visualFor(it);
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
+          child: ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            tileColor: sel ? cs.primaryContainer.withAlpha(150) : null,
+            leading: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: sel ? cs.primary : v.color.withAlpha(36),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(sel ? Icons.check_rounded : v.icon, color: sel ? cs.onPrimary : v.color),
+            ),
+            title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+              it.isDir ? formatDate(it.modified) : '${formatBytes(it.size)} • ${formatDate(it.modified)}',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+            ),
+            trailing: it.isDir && !_selecting
+                ? Icon(Icons.chevron_right_rounded, color: cs.outline)
+                : null,
+            onTap: () => _tap(it),
+            onLongPress: () => _toggle(it),
           ),
-          onTap: () => _tap(it),
-          onLongPress: () => _toggle(it),
         );
       },
     );

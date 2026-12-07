@@ -1,5 +1,5 @@
 name: afile_ai
-description: AFile AI - File manager cerdas dengan asisten AI (Gemini Flash-Lite).
+description: Yara AI - File manager cerdas dengan asisten AI (Gemini Flash-Lite).
 publish_to: "none"
 version: 1.0.0+1
 
@@ -24,3 +24,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon.png
