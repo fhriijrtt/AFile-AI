@@ -10,6 +10,9 @@ permissions:
 
 jobs:
   build:
+    # Build & rilis hanya jika pesan commit diawali "v" (contoh: "v1.0.1 perbaikan"),
+    # atau dijalankan manual. Commit lain dilewati.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +81,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v1.0.${{ github.run_number }}"
+          msg=$(git log -1 --pretty=%s)
+          tag=$(echo "$msg" | grep -oE '^v[0-9][0-9A-Za-z._-]*' || true)
+          [ -n "$tag" ] || tag="v1.0.${{ github.run_number }}"
+          echo "Tag rilis: $tag"
           gh release create "$tag" dist/* \
             --title "AFile AI $tag" \
             --notes "Build otomatis dari commit ${GITHUB_SHA::7}. Untuk HP modern pilih **AFile-AI-arm64.apk**. Verifikasi dengan SHA256SUMS.txt." \

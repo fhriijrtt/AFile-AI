@@ -46,7 +46,7 @@ Tautan di bawah **selalu mengarah ke rilis terbaru** tanpa perlu login GitHub:
 > [!TIP]
 > Tidak yakin HP kamu 64-bit atau 32-bit? Coba **arm64** dulu. Kalau gagal terpasang ("aplikasi tidak kompatibel"), pakai **universal** atau **arm32**.
 
-Rilis dibuat otomatis oleh GitHub Actions setiap ada perubahan di `main`. Riwayat versi ada di tab **[Releases](https://github.com/fhriijrtt/AFile-AI/releases)**.
+Rilis dibuat otomatis oleh GitHub Actions setiap commit ke `main` yang pesannya diawali `v` (contoh: `v1.0.1 perbaikan`). Riwayat versi ada di tab **[Releases](https://github.com/fhriijrtt/AFile-AI/releases)**.
 
 ---
 
@@ -85,7 +85,7 @@ AFile AI **tidak membawa API key bawaan**. Tiap pengguna memakai key-nya sendiri
 Tidak butuh Flutter di komputermu. Cukup:
 
 1. **Fork** atau salin repo ini ke akun GitHub kamu.
-2. Push ke branch `main`. Workflow **Build APK** berjalan otomatis (atau jalankan manual lewat **Run workflow**).
+2. Push ke branch `main` dengan pesan commit diawali `v` (contoh: `git commit -m "v1.0.1 rilis pertama"`). Workflow **Build APK** berjalan otomatis (atau jalankan manual lewat **Run workflow**). Commit tanpa awalan `v` tidak memicu build.
 3. Setelah selesai, APK muncul di tab **Releases** repo kamu (dan di artifact **AFile-AI-apk**). Tidak ada secret yang perlu diatur.
 
 Workflow membuat Release otomatis, dan men-generate scaffold Android (gradle, ikon) secara otomatis dengan `minSdk 24` dan `targetSdk 34`. Dari repo hanya `AndroidManifest.xml` yang dipakai.
