@@ -3,11 +3,11 @@
   <h1>Yara AI</h1>
   <p><b>File manager Android bergaya ZArchiver, dilengkapi asisten AI Gemini untuk mengaudit dan merapikan penyimpanan HP.</b></p>
 
-  [![Latest Release](https://img.shields.io/github/v/release/fhriijrtt/AFile-AI?label=Latest%20Release&color=6366F1&style=for-the-badge&logo=github)](https://github.com/fhriijrtt/AFile-AI/releases/latest)
-  [![Build APK](https://img.shields.io/github/actions/workflow/status/fhriijrtt/AFile-AI/build_apk.yml?branch=main&label=Build%20APK&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/fhriijrtt/AFile-AI/actions/workflows/build_apk.yml)
+  [![Release](https://img.shields.io/badge/Release-Terbaru-6366F1.svg?style=for-the-badge&logo=github&logoColor=white)](https://github.com/fhriijrtt/AFile-AI/releases/latest)
+  [![Build APK](https://img.shields.io/badge/Build-GitHub%20Actions-2088FF.svg?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/fhriijrtt/AFile-AI/actions/workflows/build_apk.yml)
   [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84.svg?style=for-the-badge&logo=android&logoColor=white)](#-cara-install-di-android)
   [![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B.svg?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
-  [![Gemini](https://img.shields.io/badge/Gemini-2.5%20Flash--Lite-8E75B2.svg?style=for-the-badge&logo=googlegemini&logoColor=white)](https://aistudio.google.com/apikey)
+  [![Gemini](https://img.shields.io/badge/Gemini-Flash--Lite-8E75B2.svg?style=for-the-badge&logo=googlegemini&logoColor=white)](https://aistudio.google.com/apikey)
 
   <br>
 
