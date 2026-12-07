@@ -1,5 +1,5 @@
 name: afile_ai
-description: AFile AI - File manager cerdas dengan asisten AI (Gemini 2.5 Flash-Lite).
+description: AFile AI - File manager cerdas dengan asisten AI (Gemini Flash-Lite).
 publish_to: "none"
 version: 1.0.0+1
 
